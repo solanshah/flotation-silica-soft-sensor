@@ -1,0 +1,21 @@
+{
+  "A": {
+    "name": "gb",
+    "params": {
+      "learning_rate": 0.03,
+      "max_depth": 2,
+      "min_samples_leaf": 10,
+      "n_estimators": 100,
+      "subsample": 0.7
+    }
+  },
+  "B": {
+    "name": "rf",
+    "params": {
+      "max_depth": 6,
+      "max_features": 1.0,
+      "min_samples_leaf": 20,
+      "n_estimators": 150
+    }
+  }
+}
