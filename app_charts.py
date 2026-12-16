@@ -11,7 +11,7 @@ from plotly.subplots import make_subplots
 
 import flotation_core as fc
 
-TEAL, INDIGO, AMBER, RED, GREEN, GREY = "#0ea5a4", "#6366f1", "#f59e0b", "#ef4444", "#22c55e", "#94a3b8"
+TEAL, INDIGO, AMBER, RED, GREEN, GREY = "#a78bfa", "#2dd4bf", "#fbbf24", "#fb7185", "#4ade80", "#94a3b8"
 GRID = "rgba(128,128,128,0.18)"
 
 SWEEP_LABELS = {
@@ -29,7 +29,7 @@ SWEEP_LABELS = {
 
 def _base(fig, title=None, height=380):
     fig.update_layout(
-        title=dict(text=title, x=0.0, font=dict(size=15)) if title else None,
+        title=dict(text=title, x=0.0, font=dict(size=15, family="Inter, sans-serif")) if title else None,
         height=height, margin=dict(l=10, r=10, t=55 if title else 20, b=10),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1.0),
         hoverlabel=dict(font_size=12),
@@ -47,14 +47,14 @@ def gauge(pred, limit, rmse):
     fig = go.Figure(go.Indicator(
         mode="gauge+number+delta",
         value=pred,
-        number=dict(suffix=" %", valueformat=".2f", font=dict(size=46)),
+        number=dict(suffix=" %", valueformat=".2f", font=dict(size=46, family="JetBrains Mono, monospace")),
         delta=dict(reference=limit, valueformat="+.2f", increasing=dict(color=RED), decreasing=dict(color=GREEN),
                    suffix=" vs limit"),
         gauge=dict(
             axis=dict(range=[0, top], tickwidth=1),
             bar=dict(color=TEAL, thickness=0.28),
-            steps=[dict(range=[0, limit], color="rgba(34,197,94,0.25)"),
-                   dict(range=[limit, top], color="rgba(239,68,68,0.22)")],
+            steps=[dict(range=[0, limit], color="rgba(74,222,128,0.22)"),
+                   dict(range=[limit, top], color="rgba(251,113,133,0.22)")],
             threshold=dict(line=dict(color=RED, width=4), thickness=0.85, value=limit),
         ),
         title=dict(text="Predicted % SiO2 in concentrate", font=dict(size=14)),
@@ -82,7 +82,7 @@ def one_sweep(feature, grid, yvals, current_x, current_y, rmse):
     fig.add_trace(go.Scatter(x=grid, y=yv + rmse, mode="lines", line=dict(width=0), hoverinfo="skip",
                              showlegend=False))
     fig.add_trace(go.Scatter(x=grid, y=yv - rmse, mode="lines", line=dict(width=0), fill="tonexty",
-                             fillcolor="rgba(14,165,164,0.13)", hoverinfo="skip", name="+/- typical error"))
+                             fillcolor="rgba(167,139,250,0.16)", hoverinfo="skip", name="+/- typical error"))
     fig.add_trace(go.Scatter(x=grid, y=yv, mode="lines+markers", line=dict(color=TEAL, width=3),
                              marker=dict(size=5), name="model response",
                              hovertemplate="%{x:.3g}<br>predicted %{y:.2f} %<extra></extra>"))

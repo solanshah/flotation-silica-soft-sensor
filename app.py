@@ -13,6 +13,7 @@ import streamlit as st
 
 import app_charts as ch
 import flotation_core as fc
+import ui
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HOURLY = os.path.join(HERE, "hourly_data.csv")
@@ -29,29 +30,7 @@ PRE_MED, PRE_HIST = "Plant median", "Historical hour"
 st.set_page_config(page_title="Silica Soft Sensor | Iron Ore Flotation", page_icon="⚗️", layout="wide",
                    initial_sidebar_state="collapsed")
 
-st.markdown(
-    """<style>
-.block-container{padding-top:2.2rem;max-width:1250px}
-.hero{padding:30px 34px;border-radius:20px;margin-bottom:22px;color:#fff;
-background:linear-gradient(120deg,#0f766e 0%,#2563eb 55%,#7c3aed 100%);box-shadow:0 10px 30px rgba(37,99,235,.25)}
-.hero-title{font-size:2.15rem;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin:0 0 8px 0}
-.hero-sub{font-size:1.05rem;margin:0;opacity:.92;max-width:900px}
-.badge{display:inline-block;padding:5px 13px;margin:14px 8px 0 0;border-radius:999px;
-background:rgba(255,255,255,.18);font-size:.82rem;border:1px solid rgba(255,255,255,.25)}
-.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0 4px 0}
-.node{flex:1 1 150px;border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:14px 15px;
-background:rgba(128,128,128,.07)}
-.node b{display:block;margin-bottom:5px;font-size:.95rem}
-.node span{font-size:.82rem;opacity:.85;line-height:1.35;display:block}
-.node.tail{border-color:rgba(245,158,11,.7);background:rgba(245,158,11,.08)}
-.node.conc{border-color:rgba(14,165,164,.8);background:rgba(14,165,164,.10)}
-.node.cond{border-color:rgba(99,102,241,.7);background:rgba(99,102,241,.08)}
-.arrow{align-self:center;font-size:1.5rem;opacity:.55}
-.fork{display:flex;flex-direction:column;gap:10px;flex:1 1 190px}
-.section-note{opacity:.75;font-size:.9rem}
-</style>""",
-    unsafe_allow_html=True,
-)
+ui.inject_style()
 
 
 # --------------------------------------------------------------------------
@@ -112,20 +91,16 @@ def step_for(lo, hi):
 
 
 S = load_everything()
+if not st.session_state.get("_toasted"):
+    st.toast("Models trained and ready", icon="✅")
+    st.session_state["_toasted"] = True
 A, B = S["m"]["A"], S["m"]["B"]
 Q = S["quality"]
 
 # --------------------------------------------------------------------------
 # Header and KPI strip
 # --------------------------------------------------------------------------
-st.markdown(
-    f"""<div class="hero"><div class="hero-title">⚗️ Silica Soft Sensor for Iron Ore Froth Flotation</div>
-<p class="hero-sub">Real-time estimate of the % SiO2 impurity in the iron concentrate from online process
-measurements, with built-in engineering diagnostics.</p>
-<span class="badge">Reverse cationic flotation</span><span class="badge">Hematite / quartz separation</span>
-<span class="badge">{Q['hours_recorded']:,} hourly records</span><span class="badge">Stage 3 · Chemical Engineering ML project</span></div>""",
-    unsafe_allow_html=True,
-)
+ui.hero(f"{Q['hours_recorded']:,}")
 k1, k2, k3, k4 = st.columns(4)
 with k1.container(border=True):
     st.metric("Hourly records used", f"{Q['hours_recorded']:,}", help="Built from 737,453 raw 20-second rows")
@@ -142,7 +117,7 @@ with k4.container(border=True):
 # --------------------------------------------------------------------------
 # 1. Introduction
 # --------------------------------------------------------------------------
-st.subheader("1 · The process and the system boundary")
+ui.section(1, "The process and the system boundary", "What is being measured, what is predicted, and why machine learning")
 intro_l, intro_r = st.columns([3, 2], gap="large")
 with intro_l:
     st.markdown(
@@ -171,25 +146,13 @@ with intro_r:
             "- 25-model benchmark and Stage 1 hypothesis check\n"
             "- Data-quality screening and decay of the lab assay's value"
         )
-st.markdown(
-    """<div class="flow">
-<div class="node"><b>Ground ore pulp</b><span>Hematite + quartz + water<br>% Fe, % SiO2 in feed<br>pulp flow, density</span></div>
-<div class="arrow">➜</div>
-<div class="node cond"><b>Conditioning</b><span>pH modifier (pH 9-11)<br>Starch (depressant)<br>Amine (collector)</span></div>
-<div class="arrow">➜</div>
-<div class="node"><b>7 flotation columns</b><span>Air flow per column<br>Froth level per column</span></div>
-<div class="arrow">➜</div>
-<div class="fork"><div class="node tail"><b>Froth overflow = tailings</b><span>Quartz carried up by bubbles</span></div>
-<div class="node conc"><b>Underflow = iron concentrate</b><span>% SiO2 by lab assay (hourly, delayed)<br><i>= model target</i></span></div></div>
-</div>
-<p class="section-note">System boundary: the soft sensor uses the online variables from the ground pulp to the columns (and optionally the previous lab result) to predict the concentrate assay.</p>""",
-    unsafe_allow_html=True,
-)
+ui.process_diagram()
+st.caption("System boundary: the soft sensor uses the online variables from the ground pulp to the columns (and, in Model B, the previous lab result) to predict the concentrate assay.")
 
 # --------------------------------------------------------------------------
 # 2-3. Inputs and live prediction
 # --------------------------------------------------------------------------
-st.subheader("2 · Interactive inputs and live prediction")
+ui.section(2, "Interactive inputs and live prediction", "Set the operating point, read the soft-sensor estimate")
 st.caption("Sliders are limited to the range seen in the plant (0.5th-99.5th percentile): tree models cannot extrapolate, "
            "so values outside it would not be trustworthy.")
 
@@ -265,7 +228,7 @@ rmse_te, mae_te = mm["metrics"]["RMSE"], mm["metrics"]["MAE"]
 
 with right:
     with st.container(border=True):
-        st.markdown("**3 · Live model prediction**")
+        ui.live_chip("3 · LIVE SOFT SENSOR")
         limit = st.number_input("Quality limit [% SiO2] (illustrative, set your own)", min_value=0.5, max_value=6.0,
                                 value=2.0, step=0.1)
         st.plotly_chart(ch.gauge(pred_user, limit, rmse_te))
@@ -285,8 +248,10 @@ with right:
         st.download_button("Download this prediction (CSV)", out.to_csv(index=False).encode(),
                            file_name="silica_prediction.csv", mime="text/csv")
     if tag == "A" and mm["metrics"]["R2"] < 0.2:
-        st.info("Model A has little skill on this plant (see *Model performance* below). Treat its output as a weak "
-                "indication around the average, not as a measurement.")
+        with st.container(border=True):
+            ui.callout_title("warn", "Read with care")
+            st.markdown("Model A has little skill on this plant (see *Model performance* below). Treat its output as a weak "
+                        "indication around the average, not as a measurement.")
 
 wl, wr = st.columns([3, 2], gap="large")
 with wl:
@@ -320,7 +285,7 @@ with wr:
 # --------------------------------------------------------------------------
 # 4. Engineering analysis
 # --------------------------------------------------------------------------
-st.subheader("4 · Engineering analysis and interpretation")
+ui.section(4, "Engineering analysis and interpretation", "Is the model right, why, and what does it say about the chemistry")
 tabs = st.tabs([":material/query_stats: Model performance", ":material/bar_chart: What drives the silica?",
                 ":material/trending_up: Sensitivity & hypotheses", ":material/leaderboard: 25-model comparison",
                 ":material/fact_check: Lab assay & data quality"])
@@ -345,7 +310,7 @@ with tabs[0]:
     res = np.asarray(yte) - np.asarray(pte)
     top = np.asarray(yte) >= np.quantile(yte, 0.9)
     with st.container(border=True):
-        st.markdown("**Interpretation**")
+        ui.callout_title("note", "Interpretation")
         st.markdown(
             f"* **R² = {m['R2']:.2f}**: the model explains about {max(m['R2'], 0) * 100:.0f} % of the hour-to-hour variance of the "
             "concentrate silica. The rest comes from effects that are not among the inputs.\n"
@@ -372,7 +337,7 @@ with tabs[1]:
     st.plotly_chart(ch.importance(imp, f"Model {ti}: grouped permutation importance (test set)"))
     first, rest = imp.iloc[0], imp.iloc[1:]
     with st.container(border=True):
-        st.markdown("**Interpretation**")
+        ui.callout_title("note", "Interpretation")
         st.markdown(
             "The importance of a group is the **rise in test RMSE when all variables of that group are shuffled together** (rows permuted "
             "jointly, so linked variables such as amine flow and amine-per-pulp are not counted twice).\n\n"
@@ -403,7 +368,7 @@ with tabs[2]:
                        "Effect P10→P90 (pts SiO2)": st.column_config.NumberColumn(format="%+.2f")},
     )
     with st.container(border=True):
-        st.markdown("**Interpretation**")
+        ui.callout_title("note", "Interpretation")
         st.markdown(
             "* The table compares moving each variable from its 10th to its 90th percentile with the direction predicted in Stage 1; "
             "a change below 0.05 points is labelled *negligible*.\n"
@@ -429,7 +394,7 @@ with tabs[3]:
         mean_cv = float(lb.loc[lb["Model"].str.contains("Mean predictor"), "CV RMSE"].iloc[0])
         n_beat = int((lb["CV RMSE"] < mean_cv).sum())
         with st.container(border=True):
-            st.markdown("**Interpretation**")
+            ui.callout_title("note", "Interpretation")
             st.markdown(
                 f"* {n_beat} of {len(lb) - 1} models beat the zero-skill mean predictor in time-series cross-validation (CV RMSE {mean_cv:.3f}). "
                 "All use the same chronological split and forward-chaining folds (24 h gap); the deployed model was chosen on cross-validation, "
@@ -450,13 +415,14 @@ with tabs[4]:
     if dl is not None:
         st.plotly_chart(ch.delay(dl))
         with st.container(border=True):
-            st.markdown("**Interpretation.** The older the last lab assay, the less it helps: Model B falls from a useful R² at 1 h to almost no "
+            ui.callout_title("note", "Interpretation")
+            st.markdown("The older the last lab assay, the less it helps: Model B falls from a useful R² at 1 h to almost no "
                         "skill at 6 h, and the naive 'repeat the last assay' rule becomes worse than quoting the average after about 3 h. The "
                         "assay is valuable only when fresh, while the plant needs an estimate *between* assays. That is the practical reason for "
                         "a soft sensor, and why Model A (no lab input) is the one that matters for continuous operation even though its skill "
                         "is currently low.")
 
 st.divider()
-st.caption("Abdul Rehman (2023-CH-258) · Solan Shah (2023-CH-274) | Limitations: single plant and campaign (Mar-Sep 2017); closed-loop data; "
-           "unmeasured ore and bubble properties; predictions are associations, not guaranteed process responses. "
-           "Data: 'Quality Prediction in a Mining Process' (Kaggle).")
+ui.title_block()
+st.caption("Limitations: single plant and campaign (Mar-Sep 2017); closed-loop data; unmeasured ore and bubble properties; "
+           "predictions are associations, not guaranteed process responses. Data: 'Quality Prediction in a Mining Process' (Kaggle).")
